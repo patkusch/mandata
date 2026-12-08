@@ -42,3 +42,21 @@ def text(result) -> str:
     lines.append("It only tests claims it can check against your files: commands, file paths, imports and versions. "
                  "It cannot judge advice such as \"write clean code\".")
     return "\n".join(lines)
+
+
+def _escape(value, prop=False) -> str:
+    """Escape a value for a GitHub workflow command, so a file's words cannot start a command of their own."""
+    out = str(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return out.replace(":", "%3A").replace(",", "%2C") if prop else out
+
+
+def github(result, prefix="") -> str:
+    """One GitHub Actions annotation per finding: it appears on that line of the file."""
+    lines = []
+    folder = prefix.strip("/")
+    folder = "" if folder in ("", ".") else (folder[2:] if folder.startswith("./") else folder) + "/"
+    for f in result.findings:
+        level = "error" if f.level == ERROR else "warning"
+        where = f"file={_escape(folder + f.file, True)},line={max(int(f.line), 1)},title={_escape('mandata', True)}"
+        lines.append(f"::{level} {where}::{_escape(f.said + ': ' + f.message)}")
+    return "\n".join(lines)
