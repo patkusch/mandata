@@ -1,7 +1,7 @@
 [project]
 name = "mandata"
 version = "0.1.0"
-description = "Check that what your coding-agent instruction files say is still true: commands, file paths, imports and versions."
+description = "Check that what your coding-agent instruction files say is still true: commands, file paths, imports, versions and agent hooks."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

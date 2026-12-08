@@ -1,5 +1,5 @@
 name: mandata
-description: Check that what your coding-agent instruction files (CLAUDE.md, AGENTS.md and the like) say is still true.
+description: Check that what your coding-agent instruction files (CLAUDE.md, AGENTS.md and the like) say is still true, and that agent hooks point at things that exist.
 author: patkusch
 branding:
   icon: check-circle
@@ -9,7 +9,7 @@ inputs:
     description: The project folder to check, from the repository root.
     default: "."
   exclude:
-    description: Folders whose instruction files should be left out, one per line (for example sample projects).
+    description: Folders whose instruction and settings files should be left out, one per line (for example sample projects).
     default: ""
   fail-on:
     description: When to fail the job. "error" (a claim is wrong now), "warn" (also probably-stale ones) or "never".
