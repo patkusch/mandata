@@ -14,4 +14,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In a project with sub-folders, each instruction file is judged against the nearest `package.json`, `Makefile` and lock file, not only the root one.
 - Two files with exactly the same words in the same folder (for example `AGENTS.md` linking to `CLAUDE.md`) are checked once.
 - `--exclude FOLDER` leaves out the instruction files under a folder, for sample projects used in tests.
+- A GitHub Action (`uses: patkusch/mandata@main`), so checking a repository takes one line.
+- `--github` marks each finding on its line in a GitHub Actions run. Words from your files are escaped, so they cannot run workflow commands.
 - `--json`, and `--fail-on error|warn|never` to choose when the exit code is 1.
