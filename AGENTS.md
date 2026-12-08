@@ -1,6 +1,6 @@
 # Working in mandata
 
-Checks that what your coding-agent instruction files say is still true: commands, file paths, imports and versions. Runs offline.
+Checks that what your coding-agent instruction files say is still true: commands, file paths, imports and versions, plus the hooks and tool servers in agent settings. Runs offline and runs nothing it finds.
 
 ## Run the tests
 
@@ -14,6 +14,8 @@ Every test should pass before you start and after you finish.
 
 ## Where things are
 
+- `mandata/claims.py` and `mandata/check.py`: what a file says, and whether it is true
+- `mandata/settings.py`, `mandata/shell.py`, `mandata/rules.py`: hooks, tool servers and Cursor rule patterns
 - `tests/`: the tests
 - `examples/`: worked examples
 
