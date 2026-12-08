@@ -1,0 +1,52 @@
+"""Check the agent's own settings files: do the commands they run point at things that exist? Nothing is run."""
+from __future__ import annotations
+
+import json
+
+SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
+
+
+def settings_files(facts) -> list:
+    """Repo-relative paths of Claude Code settings files, at the root or in any sub-folder."""
+    return sorted(r for r in facts.files if any(r == s or r.endswith("/" + s) for s in SETTINGS))
+
+
+def project_folder(rel) -> str:
+    """The folder a settings file belongs to, which is what $CLAUDE_PROJECT_DIR means for it."""
+    return rel.rsplit("/.claude/", 1)[0] if "/.claude/" in rel else ""
+
+
+def read(facts, rel):
+    """The file's text and its contents. The contents are None when it is not valid JSON."""
+    try:
+        text = (facts.root / rel).read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return None, None
+    try:
+        return text, json.loads(text) if text.strip() else {}
+    except ValueError:
+        return text, None
+
+
+def hook_commands(data) -> list:
+    """Every (event, command) a settings file asks the agent to run."""
+    out = []
+    hooks = data.get("hooks") if isinstance(data, dict) else None
+    if not isinstance(hooks, dict):
+        return out
+    for event, groups in hooks.items():
+        for group in groups if isinstance(groups, list) else []:
+            entries = group.get("hooks") if isinstance(group, dict) else None
+            for entry in entries if isinstance(entries, list) else []:
+                if isinstance(entry, dict) and isinstance(entry.get("command"), str):
+                    out.append((str(event), entry["command"]))
+    return out
+
+
+def line_of(text, needle) -> int:
+    """The first line that mentions something, or line 1."""
+    wanted = json.dumps(needle)[1:-1]
+    for number, line in enumerate(text.splitlines(), 1):
+        if wanted in line or needle in line:
+            return number
+    return 1
