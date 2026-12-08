@@ -194,15 +194,44 @@ def check_settings(rel, facts, result):
                         f"{use.name} is not marked as runnable, so the hook fails. Run: chmod +x {use.name}")
 
 
+def check_tool_servers(rel, facts, result):
+    """Tool servers listed in .mcp.json that start from a file in the project."""
+    text, data = settings.read(facts, rel)
+    if text is None:
+        return
+    if data is None:
+        result.findings.append(Finding(ERROR, rel, 1, "settings-broken", rel,
+                                       "this file is not valid JSON, so none of the tool servers in it can start."))
+        return
+    base_dir = rel.rsplit("/", 1)[0] if "/" in rel else ""
+    for name, command, args in settings.tool_servers(data):
+        for word in [command] + args:
+            found = shell.project_path(word)
+            if found is None:
+                continue
+            path = found[0]
+            if word != command and not path.endswith(shell.SCRIPT_ENDINGS):
+                continue  # an argument that is not a script may be a package name or a folder to be made
+            full = posixpath.normpath(posixpath.join(base_dir, path))
+            if full.startswith("..") or _skip_path(path, facts) or (facts.root / full).exists():
+                continue
+            result.findings.append(Finding(ERROR, rel, settings.line_of(text, word), "tool-server-missing",
+                                           f"tool server \"{name}\"",
+                                           f"it starts from {path}, which is not there, so it cannot start."))
+
+
 def check_project(root, exclude=()) -> Result:
     facts = load_facts(root)
     skip = [e.strip("/").replace("\\", "/") for e in exclude if e.strip("/")]
     wanted = lambda f: not any(f == e or f.startswith(e + "/") for e in skip)
     files = [f for f in instruction_files(facts) if wanted(f)]
     hooked = [f for f in settings.settings_files(facts) if wanted(f)]
-    result = Result(root=str(facts.root), files=files, settings=hooked)
+    servers = [f for f in settings.tool_server_files(facts) if wanted(f)]
+    result = Result(root=str(facts.root), files=files, settings=hooked + servers)
     for rel in hooked:
         check_settings(rel, facts, result)
+    for rel in servers:
+        check_tool_servers(rel, facts, result)
     seen = set()
     by_file = {}
     texts = {}

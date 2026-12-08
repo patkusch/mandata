@@ -50,3 +50,20 @@ def line_of(text, needle) -> int:
         if wanted in line or needle in line:
             return number
     return 1
+
+
+def tool_servers(data) -> list:
+    """Every (name, command, arguments) in an .mcp.json file."""
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    out = []
+    if not isinstance(servers, dict):
+        return out
+    for name, spec in servers.items():
+        if isinstance(spec, dict) and isinstance(spec.get("command"), str):
+            args = spec.get("args")
+            out.append((str(name), spec["command"], [a for a in args if isinstance(a, str)] if isinstance(args, list) else []))
+    return out
+
+
+def tool_server_files(facts) -> list:
+    return sorted(r for r in facts.files if r == ".mcp.json" or r.endswith("/.mcp.json"))

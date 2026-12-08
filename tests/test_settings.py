@@ -101,5 +101,26 @@ class CheckingHooks(unittest.TestCase):
         self.assertEqual(r.to_dict()["settings"], [".claude/settings.json"])
 
 
+class CheckingToolServers(unittest.TestCase):
+    def check(self, servers, files=None):
+        p = Project({".mcp.json": {"mcpServers": servers}, **(files or {})})
+        self.addCleanup(p.cleanup)
+        return check_project(p.root).findings
+
+    def test_a_missing_server_script(self):
+        f = self.check({"db": {"command": "node", "args": ["./tools/db.js"]}})
+        self.assertEqual([(x.code, x.said) for x in f], [("tool-server-missing", 'tool server "db"')])
+
+    def test_present_scripts_and_installed_programs_are_fine(self):
+        self.assertEqual(self.check({"db": {"command": "python3", "args": ["tools/db.py", "--root", "data/x"]},
+                                     "web": {"command": "npx", "args": ["-y", "@scope/server-name"]},
+                                     "built": {"command": "node", "args": ["dist/index.js"]},
+                                     "remote": {"url": "https://example.com/mcp"}},
+                                    {"tools/db.py": ""}), [])
+
+    def test_unknown_variables_are_left_alone(self):
+        self.assertEqual(self.check({"x": {"command": "${HOME}/bin/x.sh", "args": ["${TOOLS_DIR}/y.py"]}}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
