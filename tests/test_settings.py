@@ -1,6 +1,10 @@
+import json
+import os
 import unittest
 
 from helpers import Project
+from mandata import report
+from mandata.check import check_project
 from mandata.facts import load_facts
 from mandata.settings import hook_commands, line_of, project_folder, read, settings_files
 
@@ -36,6 +40,65 @@ class ReadingSettings(unittest.TestCase):
     def test_line_of(self):
         self.assertEqual(line_of('{\n "command": "\\"x\\"/a.sh"\n}', '"x"/a.sh'), 2)
         self.assertEqual(line_of("{}", "missing"), 1)
+
+
+def hooks(*commands, event="PostToolUse"):
+    return {"hooks": {event: [{"hooks": [{"type": "command", "command": c} for c in commands]}]}}
+
+
+class CheckingHooks(unittest.TestCase):
+    def check(self, files, runnable=()):
+        p = Project(files)
+        self.addCleanup(p.cleanup)
+        for rel in runnable:
+            (p.root / rel).chmod(0o755)
+        return check_project(p.root)
+
+    def codes(self, result):
+        return [f.code for f in result.findings]
+
+    def test_a_missing_hook_script_is_a_problem_on_its_line(self):
+        text = json.dumps(hooks('"$CLAUDE_PROJECT_DIR"/.claude/hooks/gone.sh'), indent=2)
+        r = self.check({".claude/settings.json": text})
+        self.assertEqual(self.codes(r), ["hook-missing"])
+        f = r.findings[0]
+        self.assertEqual((f.level, f.said), ("error", "PostToolUse hook"))
+        self.assertIn("gone.sh", text.splitlines()[f.line - 1])
+
+    def test_a_script_that_is_there_and_runnable_is_fine(self):
+        r = self.check({".claude/settings.json": hooks("./hooks/a.sh"), "hooks/a.sh": "#!/bin/sh\n"},
+                       runnable=["hooks/a.sh"])
+        self.assertEqual(r.findings, [])
+
+    @unittest.skipIf(os.name == "nt", "no runnable mark on Windows")
+    def test_run_directly_without_the_runnable_mark(self):
+        r = self.check({".claude/settings.json": hooks("./hooks/a.sh"), "hooks/a.sh": "#!/bin/sh\n"})
+        self.assertEqual(self.codes(r), ["hook-not-runnable"])
+
+    def test_given_to_an_interpreter_needs_no_mark(self):
+        r = self.check({".claude/settings.json": hooks("python3 hooks/a.py"), "hooks/a.py": ""})
+        self.assertEqual(r.findings, [])
+
+    def test_missing_package_script_and_make_target(self):
+        r = self.check({".claude/settings.json": hooks("npm run lint", "make fmt"),
+                        "package.json": {"scripts": {"test": "x"}}, "Makefile": "test:\\n\\ttrue\\n"})
+        self.assertEqual(sorted(self.codes(r)), ["make-missing", "script-missing"])
+
+    def test_sub_folder_settings_start_from_that_folder(self):
+        r = self.check({"web/.claude/settings.json": hooks('"$CLAUDE_PROJECT_DIR"/check.py'), "web/check.py": ""},
+                       runnable=["web/check.py"])
+        self.assertEqual(r.findings, [])
+
+    def test_build_output_is_not_expected_to_exist(self):
+        self.assertEqual(self.check({".claude/settings.json": hooks("node dist/hook.js")}).findings, [])
+
+    def test_broken_settings(self):
+        self.assertEqual(self.codes(self.check({".claude/settings.json": "{,}"})), ["settings-broken"])
+
+    def test_report_says_what_was_checked(self):
+        r = self.check({".claude/settings.json": hooks("echo hi")})
+        self.assertIn("checked 1 settings file", report.text(r))
+        self.assertEqual(r.to_dict()["settings"], [".claude/settings.json"])
 
 
 if __name__ == "__main__":

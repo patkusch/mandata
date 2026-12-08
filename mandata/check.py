@@ -1,9 +1,11 @@
 """Test each claim against what the project really has."""
 from __future__ import annotations
 
+import os
 import posixpath
 from dataclasses import dataclass, field, asdict
 
+from . import settings, shell
 from .claims import GENERATED, extract
 from .facts import load_facts
 from .find import instruction_files
@@ -29,6 +31,7 @@ class Result:
     findings: list = field(default_factory=list)
     unchecked: dict = field(default_factory=dict)   # reason -> how many claims were left alone
     copies: dict = field(default_factory=dict)      # a file that is word for word the same as another in its folder
+    settings: list = field(default_factory=list)    # agent settings files that were checked
 
     def counts(self):
         return (sum(f.level == ERROR for f in self.findings), sum(f.level == WARN for f in self.findings))
@@ -36,7 +39,8 @@ class Result:
     def to_dict(self):
         errors, warnings = self.counts()
         return {"root": self.root, "files": self.files, "errors": errors, "warnings": warnings,
-                "findings": [asdict(f) for f in self.findings], "not_checked": self.unchecked, "copies": self.copies}
+                "findings": [asdict(f) for f in self.findings], "not_checked": self.unchecked, "copies": self.copies,
+                "settings": self.settings}
 
 
 def _skip_path(path, facts):
@@ -152,11 +156,53 @@ def check_file(rel, text, facts, result, seen):
     return used_managers, tests
 
 
+def check_settings(rel, facts, result):
+    """Hooks the agent is told to run: are the files, scripts and targets they need really there?"""
+    text, data = settings.read(facts, rel)
+    if text is None:
+        return
+    add = lambda line, code, said, msg: result.findings.append(Finding(ERROR, rel, line, code, said, msg))
+    if data is None:
+        add(1, "settings-broken", rel, "this file is not valid JSON, so the settings in it cannot be read.")
+        return
+    base_dir = settings.project_folder(rel)
+    scope = facts.at(base_dir)
+    seen = set()
+    for event, command in settings.hook_commands(data):
+        line = settings.line_of(text, command)
+        for use in shell.uses(command):
+            if (use.kind, use.name) in seen:
+                continue
+            seen.add((use.kind, use.name))
+            if use.kind == "script":
+                if scope.scripts is not None and not scope.has_workspaces and use.name not in scope.scripts:
+                    add(line, "script-missing", f"{event} hook",
+                        f"it runs the \"{use.name}\" script, which package.json does not have.")
+            elif use.kind == "make":
+                if scope.make_targets is not None and use.name not in scope.make_targets:
+                    add(line, "make-missing", f"{event} hook",
+                        f"it runs make {use.name}, which the Makefile does not have.")
+            else:
+                path = posixpath.normpath(posixpath.join(base_dir, use.name))
+                if path.startswith("..") or _skip_path(use.name, facts):
+                    continue
+                if not (facts.root / path).exists():
+                    add(line, "hook-missing", f"{event} hook",
+                        f"it runs {use.name}, which is not there, so the hook cannot do its job.")
+                elif use.direct and os.name != "nt" and not os.access(facts.root / path, os.X_OK):
+                    add(line, "hook-not-runnable", f"{event} hook",
+                        f"{use.name} is not marked as runnable, so the hook fails. Run: chmod +x {use.name}")
+
+
 def check_project(root, exclude=()) -> Result:
     facts = load_facts(root)
     skip = [e.strip("/").replace("\\", "/") for e in exclude if e.strip("/")]
-    files = [f for f in instruction_files(facts) if not any(f == e or f.startswith(e + "/") for e in skip)]
-    result = Result(root=str(facts.root), files=files)
+    wanted = lambda f: not any(f == e or f.startswith(e + "/") for e in skip)
+    files = [f for f in instruction_files(facts) if wanted(f)]
+    hooked = [f for f in settings.settings_files(facts) if wanted(f)]
+    result = Result(root=str(facts.root), files=files, settings=hooked)
+    for rel in hooked:
+        check_settings(rel, facts, result)
     seen = set()
     by_file = {}
     texts = {}

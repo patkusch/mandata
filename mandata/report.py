@@ -17,10 +17,13 @@ def as_json(result) -> str:
 def text(result) -> str:
     lines = []
     count = len(result.files)
-    if not count:
+    if not count and not result.settings:
         return ("No agent instruction files found (CLAUDE.md, AGENTS.md, GEMINI.md, .cursorrules and the like) in "
                 f"{result.root}. Nothing to check.")
-    lines.append(f"mandata checked {_plural(count, 'instruction file')} in {result.root}")
+    what = [_plural(count, "instruction file")] if count else []
+    if result.settings:
+        what.append(_plural(len(result.settings), "settings file"))
+    lines.append(f"mandata checked {' and '.join(what)} in {result.root}")
     current = None
     for f in result.findings:
         if f.file != current:
@@ -39,7 +42,7 @@ def text(result) -> str:
     if result.unchecked:
         left = ", ".join(f"{why} ({n})" for why, n in sorted(result.unchecked.items()))
         lines.append(f"Left alone because it could not tell: {left}.")
-    lines.append("It only tests claims it can check against your files: commands, file paths, imports and versions. "
+    lines.append("It only tests claims it can check against your files: commands, file paths, imports, versions and hooks. "
                  "It cannot judge advice such as \"write clean code\".")
     return "\n".join(lines)
 
