@@ -13,7 +13,10 @@ mandata reads those files and tests each claim against your project. It tells yo
 ## What it looks like
 
 ```
-mandata checked 1 instruction file in ./examples/drifted
+mandata checked 1 instruction file and 1 settings file in ./examples/drifted
+
+.claude/settings.json
+  line 6    PROBLEM  PostToolUse hook: it runs .claude/hooks/format.sh, which is not there, so the hook cannot do its job.
 
 CLAUDE.md
   line 3    PROBLEM  make verify: the Makefile has no "verify" target. It has: build, test.
@@ -24,8 +27,8 @@ CLAUDE.md
   line 5    PROBLEM  Node 18: package.json says it needs Node 22 or newer.
   line 7    PROBLEM  @docs/style.md: this file is imported but it is not there, so the agent never sees it.
 
-4 problems (wrong now), 3 things to check (probably stale).
-It only tests claims it can check against your files: commands, file paths, imports and versions. It cannot judge advice such as "write clean code".
+5 problems (wrong now), 3 things to check (probably stale).
+It only tests claims it can check against your files: commands, file paths, imports, versions and hooks. It cannot judge advice such as "write clean code".
 ```
 
 "Problem" means the project plainly says otherwise, so the agent will fail or be misled. "Check" means it is probably stale, but only you can tell.
@@ -42,6 +45,16 @@ It only tests claims it can check against your files: commands, file paths, impo
 | `npm install` in a project with a `pnpm-lock.yaml` | which package manager the project really uses |
 | two instruction files | whether they disagree about the package manager or the test command |
 
+It also reads the settings that make the agent run things. If one of these is broken, the check you thought you had is not happening.
+
+| The settings say | mandata looks at |
+|---|---|
+| a hook in `.claude/settings.json` that runs a script | whether the script is there, and whether it is marked as runnable |
+| a hook that runs `npm run lint` or `make fmt` | whether that script or target exists |
+| a tool server in `.mcp.json` that starts from a file in the project | whether the file is there |
+| a Cursor rule switched on by `globs:` | whether any file in the project matches |
+| a settings file | whether it can be read at all |
+
 It reads `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`, `.cursorrules`, `.windsurfrules`, `.github/copilot-instructions.md` and the rule files under `.cursor/rules/`, in the project folder and in sub-folders. In a project with several packages, a file in `ui/` is judged against `ui/package.json`, not the one at the top.
 
 ## What it cannot check
@@ -49,7 +62,8 @@ It reads `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`, `.cursorrules`
 - Advice. "Write clean code" and "prefer small functions" cannot be tested, so it leaves them alone.
 - Commands it cannot tell about. A command that points at another folder or workspace, or one in a project with no `package.json`, is counted in a "left alone" line at the end, not guessed at.
 - File paths inside code blocks. Those are usually examples, so only commands are read there.
-- Anything outside the project folder, such as a `CLAUDE.md` in your home folder.
+- Anything outside the project folder, such as a `CLAUDE.md` or hooks in your home folder.
+- What a hook does. It checks that the thing is there to run, and never runs it.
 - Whether the instruction is a *good* one. Only whether it is still *true*.
 
 ## Use it
@@ -107,7 +121,7 @@ A false alarm is treated as a bug. If it tells you something is wrong when it is
 
 ## Tests
 
-86 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
+119 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
 
 ## Licence
 
