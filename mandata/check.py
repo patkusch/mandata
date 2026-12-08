@@ -5,9 +5,9 @@ import os
 import posixpath
 from dataclasses import dataclass, field, asdict
 
-from . import settings, shell
+from . import rules, settings, shell
 from .claims import GENERATED, extract
-from .facts import load_facts
+from .facts import MAX_FILES, load_facts
 from .find import instruction_files
 
 ERROR = "error"
@@ -220,6 +220,20 @@ def check_tool_servers(rel, facts, result):
                                            f"it starts from {path}, which is not there, so it cannot start."))
 
 
+def check_rule_patterns(rel, text, facts, result):
+    """A rule that switches on for files the project does not have is never read."""
+    if not (rel.endswith(".mdc") and ".cursor/rules/" in rel) or len(facts.files) >= MAX_FILES:
+        return
+    patterns = rules.globs(text)
+    if not patterns or any(rules.matches_any(p, facts.files) for _, p in patterns):
+        return
+    if any(part in GENERATED or part in facts.ignored for _, p in patterns for part in p.split("/")):
+        return
+    result.findings.append(Finding(
+        WARN, rel, patterns[0][0], "rule-never-applies", _list(p for _, p in patterns),
+        "no file in the project matches, so this rule is never switched on by a file."))
+
+
 def check_project(root, exclude=()) -> Result:
     facts = load_facts(root)
     skip = [e.strip("/").replace("\\", "/") for e in exclude if e.strip("/")]
@@ -246,6 +260,7 @@ def check_project(root, exclude=()) -> Result:
             continue
         texts[key] = rel
         by_file[rel] = check_file(rel, text, facts, result, seen)
+        check_rule_patterns(rel, text, facts, result)
 
     def project_managers(rel):
         scope = facts.at(rel.rsplit("/", 1)[0] if "/" in rel else "")
