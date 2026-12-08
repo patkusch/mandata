@@ -1,0 +1,37 @@
+name: mandata
+description: Check that what your coding-agent instruction files (CLAUDE.md, AGENTS.md and the like) say is still true.
+author: patkusch
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  path:
+    description: The project folder to check, from the repository root.
+    default: "."
+  exclude:
+    description: Folders whose instruction files should be left out, one per line (for example sample projects).
+    default: ""
+  fail-on:
+    description: When to fail the job. "error" (a claim is wrong now), "warn" (also probably-stale ones) or "never".
+    default: "error"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - name: Check the instruction files
+      shell: bash
+      # Inputs arrive as environment variables, never pasted into the script, so a value cannot run commands.
+      env:
+        MANDATA_SOURCE: ${{ github.action_path }}
+        MANDATA_PATH: ${{ inputs.path }}
+        MANDATA_EXCLUDE: ${{ inputs.exclude }}
+        MANDATA_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        python -m pip install --quiet "$MANDATA_SOURCE"
+        args=(--github --fail-on "$MANDATA_FAIL_ON")
+        while IFS= read -r folder; do
+          if [ -n "$folder" ]; then args+=(--exclude "$folder"); fi
+        done <<< "$MANDATA_EXCLUDE"
+        mandata "${args[@]}" -- "$MANDATA_PATH"
