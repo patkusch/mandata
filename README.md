@@ -61,16 +61,38 @@ pip install git+https://github.com/patkusch/mandata
 mandata                # check the project in this folder
 mandata path/to/repo   # or another one
 mandata --json         # the same result as data
+mandata --github       # also mark each finding on its line in a GitHub Actions run
 mandata --exclude examples   # leave out sample projects kept under a folder
 ```
 
 It exits with 0 when nothing is wrong, 1 when a claim is wrong now, and 2 when it could not run. `--fail-on warn` also fails on the "probably stale" items, and `--fail-on never` never fails.
 
-To check on every push, add a step to your CI:
+## Use it in GitHub Actions
+
+One step, after your code is checked out:
 
 ```yaml
-- run: pip install git+https://github.com/patkusch/mandata
-- run: mandata
+- uses: actions/checkout@v7
+- uses: patkusch/mandata@main
+```
+
+Each finding appears on the line of the file it is about. Three settings are optional:
+
+```yaml
+- uses: patkusch/mandata@main
+  with:
+    path: web              # check one folder instead of the whole repository
+    exclude: examples      # leave out sample projects, one folder per line
+    fail-on: warn          # also fail on "probably stale" (or "never" to only report)
+```
+
+`@main` always takes the newest version. To stay on one version, use a commit's full id in place of `main`.
+
+On other CI systems, install it and run `mandata`:
+
+```bash
+pip install git+https://github.com/patkusch/mandata
+mandata
 ```
 
 ## Where it got things wrong at first
@@ -85,7 +107,7 @@ A false alarm is treated as a bug. If it tells you something is wrong when it is
 
 ## Tests
 
-77 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
+86 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
 
 ## Licence
 
