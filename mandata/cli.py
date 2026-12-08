@@ -13,7 +13,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="mandata", description="Check that what your coding-agent instruction files say is still true.")
     p.add_argument("--version", action="version", version=f"mandata {__version__}")
     p.add_argument("path", nargs="?", default=".", help="the project folder (default: this one)")
-    p.add_argument("--json", action="store_true", help="print the result as JSON")
+    shape = p.add_mutually_exclusive_group()
+    shape.add_argument("--json", action="store_true", help="print the result as JSON")
+    shape.add_argument("--github", action="store_true", help="also mark each finding on its line in a GitHub Actions run")
     p.add_argument("--fail-on", choices=["error", "warn", "never"], default="error",
                    help="when to exit with 1: on a wrong claim (default), on any finding, or never")
     p.add_argument("--exclude", action="append", default=[], metavar="FOLDER",
@@ -24,6 +26,8 @@ def main(argv=None) -> int:
         return 2
     result = check_project(args.path, args.exclude)
     print(report.as_json(result) if args.json else report.text(result))
+    if args.github and result.findings:
+        print(report.github(result, "" if os.path.isabs(args.path) else args.path))
     errors, warnings = result.counts()
     if args.fail_on == "error":
         return 1 if errors else 0

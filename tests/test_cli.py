@@ -118,3 +118,21 @@ class Exclude(unittest.TestCase):
         code, out, _ = call([str(p.root), "--exclude", "a/", "--exclude", "b"])
         self.assertEqual(code, 0)
         self.assertIn("No agent instruction files found", out)
+
+
+class Github(unittest.TestCase):
+    def test_github_keeps_the_readable_report_and_adds_an_annotation_per_finding(self):
+        code, out, _ = call([str(EXAMPLES / "drifted"), "--github"])
+        self.assertEqual(code, 1)
+        self.assertIn("4 problems (wrong now)", out)
+        self.assertEqual(sum(l.startswith("::error ") for l in out.splitlines()), 4)
+        self.assertEqual(sum(l.startswith("::warning ") for l in out.splitlines()), 3)
+
+    def test_a_clean_project_adds_no_annotations(self):
+        _, out, _ = call([str(EXAMPLES / "healthy"), "--github"])
+        self.assertNotIn("::", out)
+
+    def test_github_and_json_cannot_be_asked_for_together(self):
+        code, _, err = call([".", "--json", "--github"])
+        self.assertEqual(code, 2)
+        self.assertIn("not allowed with", err)
