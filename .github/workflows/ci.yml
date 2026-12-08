@@ -26,3 +26,25 @@ jobs:
           ! python -m mandata examples/drifted
       - name: mandata checks its own instruction file
         run: python -m mandata . --exclude examples
+
+  action:
+    # Use the action in this repo the way someone else would, on a good project and a drifted one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: It passes on a healthy project
+        uses: ./
+        with: { path: examples/healthy }
+      - name: It runs on this whole repo when the examples are left out
+        uses: ./
+        with: { exclude: examples }
+      - name: It fails on a drifted project
+        id: drifted
+        uses: ./
+        with: { path: examples/drifted }
+        continue-on-error: true
+      - run: test "${{ steps.drifted.outcome }}" = "failure"
+      - name: With fail-on never it reports and still passes
+        uses: ./
+        with: { path: examples/drifted, fail-on: never }
