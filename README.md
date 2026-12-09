@@ -52,9 +52,9 @@ It also reads the settings that make the agent run things. If one of these is br
 
 | The settings say | mandata looks at |
 |---|---|
-| a hook in `.claude/settings.json` that runs a script | whether the script is there, and whether it is marked as runnable |
+| a hook or status line in `.claude/settings.json` that runs a script | whether the script is there, and whether it is marked as runnable |
 | a hook that runs `npm run lint` or `make fmt` | whether that script or target exists |
-| a tool server in `.mcp.json` that starts from a file in the project | whether the file is there |
+| a tool server in `.mcp.json`, `.cursor/mcp.json` or `.vscode/mcp.json` that starts from a file in the project | whether the file is there |
 | a Cursor rule switched on by `globs:` | whether any file in the project matches |
 | a settings file | whether it can be read at all |
 
@@ -124,7 +124,7 @@ A false alarm is treated as a bug. If it tells you something is wrong when it is
 
 ## Tests
 
-119 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
+121 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions) are checked in CI.
 
 ## Licence
 
