@@ -218,9 +218,11 @@ def check_tool_servers(rel, facts, result):
             full = posixpath.normpath(posixpath.join(base_dir, path))
             if full.startswith("..") or _skip_path(path, facts) or (facts.root / full).exists():
                 continue
+            elsewhere = [p for p in facts.by_name.get(path.rsplit("/", 1)[-1], []) if not _skip_path(p, facts)]
+            hint = f" A file with that name is at {elsewhere[0]}." if len(elsewhere) == 1 else ""
             result.findings.append(Finding(ERROR, rel, settings.line_of(text, word), "tool-server-missing",
                                            f"tool server \"{name}\"",
-                                           f"it starts from {path}, which is not there, so it cannot start."))
+                                           f"it starts from {path}, which is not there, so it cannot start.{hint}"))
 
 
 def check_rule_patterns(rel, text, facts, result):

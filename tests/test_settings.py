@@ -124,6 +124,10 @@ class CheckingToolServers(unittest.TestCase):
         f = self.check({"db": {"command": "node", "args": ["./tools/db.js"]}})
         self.assertEqual([(x.code, x.said) for x in f], [("tool-server-missing", 'tool server "db"')])
 
+    def test_a_moved_server_script_is_pointed_out(self):
+        f = self.check({"db": {"command": "node", "args": ["./tools/db.js"]}}, {"servers/db.js": ""})
+        self.assertIn("A file with that name is at servers/db.js.", f[0].message)
+
     def test_present_scripts_and_installed_programs_are_fine(self):
         self.assertEqual(self.check({"db": {"command": "python3", "args": ["tools/db.py", "--root", "data/x"]},
                                      "web": {"command": "npx", "args": ["-y", "@scope/server-name"]},
