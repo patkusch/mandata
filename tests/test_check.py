@@ -120,6 +120,13 @@ class Check(unittest.TestCase):
         self.assertEqual(sorted(r.files), sorted(k for k in files if k not in ("README.md", "docs/notes.md")))
         self.assertEqual(r.files[0].count("/"), 0, "root-level files come first")
 
+    def test_slash_commands_agents_and_skills_are_read_too(self):
+        files = {".claude/commands/ship.md": "Run `npm run gone`.", ".claude/agents/reviewer.md": "", ".claude/skills/x/SKILL.md": "",
+                 ".claude/skills/x/notes.md": "", ".claude/skills/SKILL.md": "", ".claude/other/a.md": "", "package.json": PKG}
+        r = self.run_check(files)
+        self.assertEqual(sorted(r.files), [".claude/agents/reviewer.md", ".claude/commands/ship.md", ".claude/skills/x/SKILL.md"])
+        self.assertEqual([f.file for f in r.findings], [".claude/commands/ship.md"])
+
     def test_the_same_mistake_on_one_line_is_reported_once(self):
         r = self.run_check({"package.json": PKG, "CLAUDE.md": "`npm run lint` and again `npm run lint`\n"})
         self.assertEqual(len(r.findings), 1)
