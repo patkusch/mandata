@@ -187,8 +187,11 @@ def check_settings(rel, facts, result):
                 if path.startswith("..") or _skip_path(use.name, facts):
                     continue
                 if not (facts.root / path).exists():
+                    name = path.rsplit("/", 1)[-1]
+                    elsewhere = [p for p in facts.by_name.get(name, []) if not _skip_path(p, facts)]
+                    hint = f" A file with that name is at {elsewhere[0]}." if len(elsewhere) == 1 else ""
                     add(line, "hook-missing", label,
-                        f"it runs {use.name}, which is not there, so it cannot do its job.")
+                        f"it runs {use.name}, which is not there, so it cannot do its job.{hint}")
                 elif use.direct and os.name != "nt" and not os.access(facts.root / path, os.X_OK):
                     add(line, "hook-not-runnable", label,
                         f"{use.name} is not marked as runnable, so it fails. Run: chmod +x {use.name}")

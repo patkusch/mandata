@@ -65,6 +65,12 @@ class CheckingHooks(unittest.TestCase):
         self.assertEqual((f.level, f.said), ("error", "PostToolUse hook"))
         self.assertIn("gone.sh", text.splitlines()[f.line - 1])
 
+    def test_a_moved_script_is_pointed_out(self):
+        r = self.check({".claude/settings.json": hooks("./hooks/a.sh"), "scripts/a.sh": ""})
+        self.assertIn("A file with that name is at scripts/a.sh.", r.findings[0].message)
+        r = self.check({".claude/settings.json": hooks("./hooks/a.sh"), "x/a.sh": "", "y/a.sh": ""})
+        self.assertNotIn("A file with that name", r.findings[0].message)
+
     def test_a_script_that_is_there_and_runnable_is_fine(self):
         r = self.check({".claude/settings.json": hooks("./hooks/a.sh"), "hooks/a.sh": "#!/bin/sh\n"},
                        runnable=["hooks/a.sh"])
