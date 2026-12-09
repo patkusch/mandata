@@ -195,7 +195,7 @@ def check_settings(rel, facts, result):
 
 
 def check_tool_servers(rel, facts, result):
-    """Tool servers listed in .mcp.json that start from a file in the project."""
+    """Tool servers (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) that start from a file in the project."""
     text, data = settings.read(facts, rel)
     if text is None:
         return
@@ -203,7 +203,7 @@ def check_tool_servers(rel, facts, result):
         result.findings.append(Finding(ERROR, rel, 1, "settings-broken", rel,
                                        "this file is not valid JSON, so none of the tool servers in it can start."))
         return
-    base_dir = rel.rsplit("/", 1)[0] if "/" in rel else ""
+    base_dir = settings.tool_server_folder(rel)
     for name, command, args in settings.tool_servers(data):
         for word in [command] + args:
             found = shell.project_path(word)

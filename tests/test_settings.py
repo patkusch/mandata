@@ -125,6 +125,14 @@ class CheckingToolServers(unittest.TestCase):
                                      "remote": {"url": "https://example.com/mcp"}},
                                     {"tools/db.py": ""}), [])
 
+    def test_cursor_and_vs_code_files_start_from_the_project_folder(self):
+        p = Project({".cursor/mcp.json": {"mcpServers": {"a": {"command": "node", "args": ["tools/a.js"]}}},
+                     ".vscode/mcp.json": {"servers": {"b": {"command": "python3", "args": ["${workspaceFolder}/tools/b.py"]}}},
+                     "tools/a.js": ""})
+        self.addCleanup(p.cleanup)
+        f = check_project(p.root).findings
+        self.assertEqual([(x.file, x.said) for x in f], [(".vscode/mcp.json", 'tool server "b"')])
+
     def test_unknown_variables_are_left_alone(self):
         self.assertEqual(self.check({"x": {"command": "${HOME}/bin/x.sh", "args": ["${TOOLS_DIR}/y.py"]}}), [])
 

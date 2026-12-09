@@ -6,7 +6,7 @@ import shlex
 from dataclasses import dataclass
 
 SCRIPT_ENDINGS = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1")
-HERE = re.compile(r"^\$\{?CLAUDE_PROJECT_DIR\}?/")
+HERE = re.compile(r"^\$\{?(?:CLAUDE_PROJECT_DIR|workspaceFolder)\}?/")
 MANAGERS = ("npm", "pnpm", "yarn", "bun")
 
 

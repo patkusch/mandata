@@ -56,8 +56,8 @@ def line_of(text, needle) -> int:
 
 
 def tool_servers(data) -> list:
-    """Every (name, command, arguments) in an .mcp.json file."""
-    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    """Every (name, command, arguments) in a tool server file. Claude Code and Cursor say "mcpServers", VS Code "servers"."""
+    servers = (data.get("mcpServers") or data.get("servers")) if isinstance(data, dict) else None
     out = []
     if not isinstance(servers, dict):
         return out
@@ -68,5 +68,18 @@ def tool_servers(data) -> list:
     return out
 
 
+TOOL_SERVER_FILES = (".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json")
+
+
 def tool_server_files(facts) -> list:
-    return sorted(r for r in facts.files if r == ".mcp.json" or r.endswith("/.mcp.json"))
+    return sorted(r for r in facts.files if any(r == t or r.endswith("/" + t) for t in TOOL_SERVER_FILES))
+
+
+def tool_server_folder(rel) -> str:
+    """Paths in a tool server file start from the project folder, which is above .cursor and .vscode."""
+    for t in TOOL_SERVER_FILES[1:]:
+        if rel == t:
+            return ""
+        if rel.endswith("/" + t):
+            return rel[: -len(t) - 1]
+    return rel.rsplit("/", 1)[0] if "/" in rel else ""
