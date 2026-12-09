@@ -13,10 +13,13 @@ mandata reads those files and tests each claim against your project. It tells yo
 ## What it looks like
 
 ```
-mandata checked 1 instruction file and 1 settings file in ./examples/drifted
+mandata checked 1 instruction file and 2 settings files in ./examples/drifted
 
 .claude/settings.json
   line 6    PROBLEM  PostToolUse hook: it runs .claude/hooks/format.sh, which is not there, so it cannot do its job.
+
+.mcp.json
+  line 3    PROBLEM  tool server "notes": it starts from tools/notes-server.js, which is not there, so it cannot start.
 
 CLAUDE.md
   line 3    PROBLEM  make verify: the Makefile has no "verify" target. It has: build, test.
@@ -27,7 +30,7 @@ CLAUDE.md
   line 5    PROBLEM  Node 18: package.json says it needs Node 22 or newer.
   line 7    PROBLEM  @docs/style.md: this file is imported but it is not there, so the agent never sees it.
 
-5 problems (wrong now), 3 things to check (probably stale).
+6 problems (wrong now), 3 things to check (probably stale).
 It only tests claims it can check against your files: commands, file paths, imports, versions and hooks. It cannot judge advice such as "write clean code".
 ```
 

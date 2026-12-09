@@ -48,7 +48,7 @@ class Cli(unittest.TestCase):
         self.assertIn("Node 18: package.json says it needs Node 22 or newer.", out)
         self.assertIn("@docs/style.md: this file is imported but it is not there", out)
         self.assertIn("src/server/api.ts: that is not there any more. A file with that name is at src/api.ts.", out)
-        self.assertIn("5 problems (wrong now), 3 things to check (probably stale).", out)
+        self.assertIn("6 problems (wrong now), 3 things to check (probably stale).", out)
         self.assertIn("It cannot judge advice", out)
 
     def test_fail_on_chooses_what_makes_the_exit_code_one(self):
@@ -65,7 +65,7 @@ class Cli(unittest.TestCase):
         code, out, _ = call([str(EXAMPLES / "drifted"), "--json"])
         data = json.loads(out)
         self.assertEqual(code, 1)
-        self.assertEqual((data["errors"], data["warnings"]), (5, 3))
+        self.assertEqual((data["errors"], data["warnings"]), (6, 3))
         self.assertEqual(data["files"], ["CLAUDE.md"])
         first = data["findings"][0]
         self.assertEqual(set(first), {"level", "file", "line", "code", "said", "message"})
@@ -124,8 +124,8 @@ class Github(unittest.TestCase):
     def test_github_keeps_the_readable_report_and_adds_an_annotation_per_finding(self):
         code, out, _ = call([str(EXAMPLES / "drifted"), "--github"])
         self.assertEqual(code, 1)
-        self.assertIn("5 problems (wrong now)", out)
-        self.assertEqual(sum(l.startswith("::error ") for l in out.splitlines()), 5)
+        self.assertIn("6 problems (wrong now)", out)
+        self.assertEqual(sum(l.startswith("::error ") for l in out.splitlines()), 6)
         self.assertEqual(sum(l.startswith("::warning ") for l in out.splitlines()), 3)
 
     def test_a_clean_project_adds_no_annotations(self):
