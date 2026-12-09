@@ -125,7 +125,7 @@ A false alarm is treated as a bug. If it tells you something is wrong when it is
 
 ## Tests
 
-126 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions and settings) are checked in CI.
+125 tests, no network, no files outside a throw-away folder. `python -m unittest discover -s tests`. The two projects in `examples/` (one healthy, one with drifted instructions and settings) are checked in CI.
 
 ## Licence
 
