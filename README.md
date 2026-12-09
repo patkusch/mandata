@@ -68,6 +68,7 @@ It reads `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`, `.cursorrules`
 - File paths inside code blocks. Those are usually examples, so only commands are read there.
 - Anything outside the project folder, such as a `CLAUDE.md` or hooks in your home folder.
 - What a hook does. It checks that the thing is there to run, and never runs it.
+- Files a hook only reads or writes. In a hook it requires the script it runs, and nothing else: a path in `echo`, `grep` or `cp`, or one that the hook checks for first (`[ -f ./x.sh ] && ./x.sh`), is left alone.
 - Whether the instruction is a *good* one. Only whether it is still *true*.
 
 ## Use it
