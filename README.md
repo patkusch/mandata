@@ -58,7 +58,7 @@ It also reads the settings that make the agent run things. If one of these is br
 | a Cursor rule switched on by `globs:` | whether any file in the project matches |
 | a settings file | whether it can be read at all |
 
-It reads `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`, `.cursorrules`, `.windsurfrules`, `.github/copilot-instructions.md` and the rule files under `.cursor/rules/`, in the project folder and in sub-folders. In a project with several packages, a file in `ui/` is judged against `ui/package.json`, not the one at the top.
+It reads `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONVENTIONS.md`, `.cursorrules`, `.windsurfrules`, `.github/copilot-instructions.md` the rule files under `.cursor/rules/`, and Claude Code's own `.claude/commands/`, `.claude/agents/` and `.claude/skills/*/SKILL.md`, in the project folder and in sub-folders. In a project with several packages, a file in `ui/` is judged against `ui/package.json`, not the one at the top.
 
 ## What it cannot check
 

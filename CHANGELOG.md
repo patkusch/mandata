@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Claude Code's custom slash commands (`.claude/commands/`), sub-agents (`.claude/agents/`) and skills (`.claude/skills/*/SKILL.md`) are read as instruction files too.
 - Agent settings are checked too: a hook that runs a script, package command or `make` target that is not there, a hook script that is not marked as runnable, a tool server in `.mcp.json`, `.cursor/mcp.json` or `.vscode/mcp.json` that starts from a missing file, a status line command that points at nothing, a settings file that is not valid JSON, and a Cursor rule whose file patterns match nothing.
 - First version. It reads the files that tell a coding agent what to do (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `CONVENTIONS.md`, Copilot and Cursor rules) and checks what it can against the project:
   - package commands such as `npm run lint`, and `make` targets, against `package.json` and the `Makefile`;
