@@ -161,15 +161,18 @@ def check_settings(rel, facts, result):
     text, data = settings.read(facts, rel)
     if text is None:
         return
-    add = lambda line, code, said, msg: result.findings.append(Finding(ERROR, rel, line, code, said, msg))
     if data is None:
-        add(1, "settings-broken", rel, "this file is not valid JSON, so the settings in it cannot be read.")
+        result.findings.append(Finding(ERROR, rel, 1, "settings-broken", rel, "this file is not valid JSON, so the settings in it cannot be read."))
         return
     base_dir = settings.project_folder(rel)
     scope = facts.at(base_dir)
     seen = set()
-    for label, command in settings.hook_commands(data):
+    todo = [(label, command, ERROR) for label, command in settings.hook_commands(data)]
+    # an "always allow" rule for something that is gone does no harm, but it is clutter and it hides the real rules
+    todo += [(label, command, WARN) for label, command in settings.allowed_commands(data)]
+    for label, command, level in todo:
         line = settings.line_of(text, command)
+        add = lambda line, code, said, msg: result.findings.append(Finding(level, rel, line, code, said, msg))
         for use in shell.uses(command):
             if (use.kind, use.name) in seen:
                 continue
@@ -192,7 +195,7 @@ def check_settings(rel, facts, result):
                     hint = f" A file with that name is at {elsewhere[0]}." if len(elsewhere) == 1 else ""
                     add(line, "hook-missing", label,
                         f"it runs {use.name}, which is not there, so it cannot do its job.{hint}")
-                elif use.direct and os.name != "nt" and not os.access(facts.root / path, os.X_OK):
+                elif use.direct and level == ERROR and os.name != "nt" and not os.access(facts.root / path, os.X_OK):
                     add(line, "hook-not-runnable", label,
                         f"{use.name} is not marked as runnable, so it fails. Run: chmod +x {use.name}")
 

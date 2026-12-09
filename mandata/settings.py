@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 
@@ -43,6 +44,18 @@ def hook_commands(data) -> list:
             for entry in entries if isinstance(entries, list) else []:
                 if isinstance(entry, dict) and isinstance(entry.get("command"), str):
                     out.append((f"{event} hook", entry["command"]))
+    return out
+
+
+def allowed_commands(data) -> list:
+    """Every (label, command) in the "always allow" list of a settings file, for rules like Bash(npm run lint:*)."""
+    perms = data.get("permissions") if isinstance(data, dict) else None
+    rules = perms.get("allow") if isinstance(perms, dict) else None
+    out = []
+    for rule in rules if isinstance(rules, list) else []:
+        m = re.fullmatch(r"Bash\((.*?)(?::\*|\s\*)?\)", rule) if isinstance(rule, str) else None
+        if m and m.group(1).strip():
+            out.append(("allow rule", m.group(1).strip()))
     return out
 
 

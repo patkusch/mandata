@@ -105,6 +105,12 @@ class CheckingHooks(unittest.TestCase):
                         ".claude/status.sh": ""})
         self.assertEqual(r.findings, [])
 
+    def test_an_allow_rule_for_a_gone_script_is_only_something_to_check(self):
+        rules = {"permissions": {"allow": ["Bash(npm run old:*)", "Bash(make nope *)", "Bash(npm run lint)", "Read(src/**)", "Bash(git push:*)"]}}
+        r = self.check({".claude/settings.json": rules, "package.json": {"scripts": {"lint": "x"}}, "Makefile": "test:\n\ttrue\n"})
+        self.assertEqual(sorted((f.level, f.code, f.said) for f in r.findings),
+                         [("warn", "make-missing", "allow rule"), ("warn", "script-missing", "allow rule")])
+
     def test_broken_settings(self):
         self.assertEqual(self.codes(self.check({".claude/settings.json": "{,}"})), ["settings-broken"])
 
