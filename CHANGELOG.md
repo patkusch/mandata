@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Hook commands are read more carefully: a script the hook checks for first, a path that is only text (`echo`, `grep`) or a file being copied, and arguments handed to a program are no longer treated as files the hook needs.
+
 ### Added
 - "Always allow" rules in `.claude/settings.json` for package scripts or `make` targets that no longer exist are listed as things to check.
 - Claude Code's custom slash commands (`.claude/commands/`), sub-agents (`.claude/agents/`) and skills (`.claude/skills/*/SKILL.md`) are read as instruction files too.
