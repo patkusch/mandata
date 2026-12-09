@@ -16,7 +16,7 @@ mandata reads those files and tests each claim against your project. It tells yo
 mandata checked 1 instruction file and 1 settings file in ./examples/drifted
 
 .claude/settings.json
-  line 6    PROBLEM  PostToolUse hook: it runs .claude/hooks/format.sh, which is not there, so the hook cannot do its job.
+  line 6    PROBLEM  PostToolUse hook: it runs .claude/hooks/format.sh, which is not there, so it cannot do its job.
 
 CLAUDE.md
   line 3    PROBLEM  make verify: the Makefile has no "verify" target. It has: build, test.

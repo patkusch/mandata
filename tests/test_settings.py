@@ -25,7 +25,7 @@ class ReadingSettings(unittest.TestCase):
         self.assertEqual(project_folder(".claude/settings.json"), "")
 
     def test_lists_hook_commands_with_their_event(self):
-        self.assertEqual(hook_commands(HOOKS), [("PreToolUse", "./check.sh")])
+        self.assertEqual(hook_commands(HOOKS), [("PreToolUse hook", "./check.sh")])
 
     def test_odd_shapes_are_left_alone(self):
         for data in ([], {"hooks": []}, {"hooks": {"Stop": "x"}}, {"hooks": {"Stop": [{"hooks": [{}]}]}}):
@@ -91,6 +91,13 @@ class CheckingHooks(unittest.TestCase):
 
     def test_build_output_is_not_expected_to_exist(self):
         self.assertEqual(self.check({".claude/settings.json": hooks("node dist/hook.js")}).findings, [])
+
+    def test_the_status_line_command_is_checked_too(self):
+        r = self.check({".claude/settings.json": {"statusLine": {"type": "command", "command": "bash .claude/status.sh"}}})
+        self.assertEqual([(f.code, f.said) for f in r.findings], [("hook-missing", "status line")])
+        r = self.check({".claude/settings.json": {"statusLine": {"type": "command", "command": "bash .claude/status.sh"}},
+                        ".claude/status.sh": ""})
+        self.assertEqual(r.findings, [])
 
     def test_broken_settings(self):
         self.assertEqual(self.codes(self.check({".claude/settings.json": "{,}"})), ["settings-broken"])

@@ -168,7 +168,7 @@ def check_settings(rel, facts, result):
     base_dir = settings.project_folder(rel)
     scope = facts.at(base_dir)
     seen = set()
-    for event, command in settings.hook_commands(data):
+    for label, command in settings.hook_commands(data):
         line = settings.line_of(text, command)
         for use in shell.uses(command):
             if (use.kind, use.name) in seen:
@@ -176,22 +176,22 @@ def check_settings(rel, facts, result):
             seen.add((use.kind, use.name))
             if use.kind == "script":
                 if scope.scripts is not None and not scope.has_workspaces and use.name not in scope.scripts:
-                    add(line, "script-missing", f"{event} hook",
+                    add(line, "script-missing", label,
                         f"it runs the \"{use.name}\" script, which package.json does not have.")
             elif use.kind == "make":
                 if scope.make_targets is not None and use.name not in scope.make_targets:
-                    add(line, "make-missing", f"{event} hook",
+                    add(line, "make-missing", label,
                         f"it runs make {use.name}, which the Makefile does not have.")
             else:
                 path = posixpath.normpath(posixpath.join(base_dir, use.name))
                 if path.startswith("..") or _skip_path(use.name, facts):
                     continue
                 if not (facts.root / path).exists():
-                    add(line, "hook-missing", f"{event} hook",
-                        f"it runs {use.name}, which is not there, so the hook cannot do its job.")
+                    add(line, "hook-missing", label,
+                        f"it runs {use.name}, which is not there, so it cannot do its job.")
                 elif use.direct and os.name != "nt" and not os.access(facts.root / path, os.X_OK):
-                    add(line, "hook-not-runnable", f"{event} hook",
-                        f"{use.name} is not marked as runnable, so the hook fails. Run: chmod +x {use.name}")
+                    add(line, "hook-not-runnable", label,
+                        f"{use.name} is not marked as runnable, so it fails. Run: chmod +x {use.name}")
 
 
 def check_tool_servers(rel, facts, result):

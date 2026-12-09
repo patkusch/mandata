@@ -29,8 +29,11 @@ def read(facts, rel):
 
 
 def hook_commands(data) -> list:
-    """Every (event, command) a settings file asks the agent to run."""
+    """Every (label, command) a settings file asks the agent to run: its hooks, and its status line."""
     out = []
+    status = data.get("statusLine") if isinstance(data, dict) else None
+    if isinstance(status, dict) and isinstance(status.get("command"), str):
+        out.append(("status line", status["command"]))
     hooks = data.get("hooks") if isinstance(data, dict) else None
     if not isinstance(hooks, dict):
         return out
@@ -39,7 +42,7 @@ def hook_commands(data) -> list:
             entries = group.get("hooks") if isinstance(group, dict) else None
             for entry in entries if isinstance(entries, list) else []:
                 if isinstance(entry, dict) and isinstance(entry.get("command"), str):
-                    out.append((str(event), entry["command"]))
+                    out.append((f"{event} hook", entry["command"]))
     return out
 
 
