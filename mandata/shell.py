@@ -8,6 +8,8 @@ from dataclasses import dataclass
 SCRIPT_ENDINGS = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1")
 HERE = re.compile(r"^\$\{?(?:CLAUDE_PROJECT_DIR|workspaceFolder)\}?/")
 MANAGERS = ("npm", "pnpm", "yarn", "bun")
+RUNNERS = {"python", "python3", "node", "bash", "sh", "zsh", "ruby", "perl", "deno", "tsx", "ts-node", "php", "pwsh", "powershell"}
+TESTERS = {"test", "[", "[["}  # `[ -f ./x.sh ] && ./x.sh` says the file may be missing, so it is not a mistake when it is
 
 
 @dataclass
@@ -59,6 +61,7 @@ def uses(command) -> list:
     segments = _segments(command)
     if segments is None:
         return []
+    optional = set()
     moved = any(s[0] in ("cd", "pushd") for s in segments)  # after a cd, plain relative paths mean something else
     out = []
     for words in segments:
@@ -73,14 +76,21 @@ def uses(command) -> list:
         if not moved and head == "make" and len(words) == 2 and re.match(r"^[A-Za-z0-9][\w.-]*$", words[1]):
             out.append(Use("make", words[1]))
             continue
-        for position, word in enumerate(words):
-            found = project_path(word)
-            if found is None:
-                continue
-            path, anchored = found
+        if head in TESTERS:
+            optional.update(p for p in (project_path(w) for w in words[1:]) if p)
+            continue
+        candidates = []
+        found = project_path(head)
+        if found:
+            candidates.append((found, True))
+        if head.rsplit("/", 1)[-1] in RUNNERS and not {"-c", "-e", "-m", "-p", "--eval"} & set(words[1:]):
+            # the script is the first word that is not a flag; the rest are things the script is given
+            script = next((w for w in words[1:] if not w.startswith("-")), None)
+            found = project_path(script) if script else None
+            if found and found[0].endswith(SCRIPT_ENDINGS):
+                candidates.append((found, False))
+        for (path, anchored), direct in candidates:
             if moved and not anchored:
                 continue
-            direct = position == 0
-            if direct or path.endswith(SCRIPT_ENDINGS):
-                out.append(Use("file", path, direct))
-    return out
+            out.append(Use("file", path, direct))
+    return [u for u in out if u.kind != "file" or (u.name, True) not in optional and (u.name, False) not in optional]

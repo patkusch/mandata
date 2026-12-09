@@ -29,6 +29,16 @@ class WhatACommandNeeds(unittest.TestCase):
                         'echo "$FOO"/x.sh', "cat logs/*.sh", "curl https://example.com/install.sh", "npm test"):
             self.assertEqual(uses(command), [], command)
 
+    def test_a_file_that_is_checked_for_first_may_be_missing(self):
+        self.assertEqual(uses("if [ -f ./x.sh ]; then ./x.sh; fi"), [])
+        self.assertEqual(uses("test -x scripts/a.sh && scripts/a.sh"), [])
+
+    def test_only_the_script_given_to_an_interpreter_is_required(self):
+        self.assertEqual(files("node --trace x/y.js arg/z.js"), [("x/y.js", False)])
+        for command in ("python3 -m pytest tests/t.py", "node -e \"x\" lib/a.js", "echo ./docs/a.py", "cp a/b.py c/d.py",
+                        "npx tsc src/a.ts", "grep -q src/foo.ts notes.txt"):
+            self.assertEqual(uses(command), [], command)
+
     def test_where_output_goes_is_not_required(self):
         self.assertEqual(files("echo hi >> logs/run.sh"), [])
 
