@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0](https://github.com/patkusch/mandata/releases/tag/v0.1.0) (2026-12-10)
+
 ### Changed
 - Hook commands are read more carefully: a script the hook checks for first, a path that is only text (`echo`, `grep`) or a file being copied, and arguments handed to a program are no longer treated as files the hook needs.
 

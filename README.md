@@ -105,7 +105,7 @@ Each finding appears on the line of the file it is about. Three settings are opt
     fail-on: warn          # also fail on "probably stale" (or "never" to only report)
 ```
 
-`@main` always takes the newest version. To stay on one version, use a commit's full id in place of `main`.
+`@main` always takes the newest version. To stay on one version, use a release tag such as `@v0.1.0`, or a commit's full id.
 
 On other CI systems, install it and run `mandata`:
 
