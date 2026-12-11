@@ -10,3 +10,10 @@ repository-code: "https://github.com/patkusch/mandata"
 license: MIT
 version: 0.1.0
 date-released: 2026-12-10
+keywords:
+  - agents-md
+  - ai-agents
+  - claude-code
+  - cli
+  - documentation
+  - linter
