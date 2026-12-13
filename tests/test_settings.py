@@ -149,6 +149,13 @@ class CheckingToolServers(unittest.TestCase):
         f = check_project(p.root).findings
         self.assertEqual([(x.file, x.said) for x in f], [(".vscode/mcp.json", 'tool server "b"')])
 
+    def test_a_broken_tool_server_file(self):
+        for text, want in (("{,}", ["settings-broken"]), ("", []), ("[]", [])):
+            p = Project()
+            self.addCleanup(p.cleanup)
+            (p.root / ".mcp.json").write_text(text)
+            self.assertEqual([f.code for f in check_project(p.root).findings], want, repr(text))
+
     def test_unknown_variables_are_left_alone(self):
         self.assertEqual(self.check({"x": {"command": "${HOME}/bin/x.sh", "args": ["${TOOLS_DIR}/y.py"]}}), [])
 
