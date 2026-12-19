@@ -51,3 +51,11 @@ class FalseAlarms(unittest.TestCase):
         self.assertEqual(self.codes(files), ["make-missing"])
         for folder in ("examples", "./examples", "./examples/", "examples/../examples"):
             self.assertEqual(self.codes(files, [folder]), [], folder)
+
+    def test_a_file_too_deep_to_be_listed_is_found(self):
+        deep = "a/b/c/d/e/f/g/h/i/j.py"
+        self.assertEqual(self.codes({deep: "", "AGENTS.md": f"See `{deep}`.\n"}), [])
+        self.assertEqual(self.codes({deep: "", "AGENTS.md": "See `a/b/c/d/e/f/g/h/i/k.py`.\n"}), ["path-missing"])
+
+    def test_a_folder_that_is_never_listed_is_found(self):
+        self.assertEqual(self.codes({".idea/x.xml": "", "AGENTS.md": "Settings are in `.idea/`.\n"}), [])

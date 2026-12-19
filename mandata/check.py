@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, asdict
 
 from . import rules, settings, shell
 from .claims import GENERATED, extract
-from .facts import MAX_FILES, load_facts
+from .facts import MAX_DEPTH, MAX_FILES, SKIP_DIRS, load_facts
 from .find import instruction_files
 
 ERROR = "error"
@@ -80,6 +80,10 @@ def _exists(path, base_dir, facts):
             stem = candidate + "."
             if "." not in candidate.rsplit("/", 1)[-1] and any(f.startswith(stem) or ("/" + stem) in f for f in facts.files):
                 return True  # src/be/db for src/be/db.ts
+        # the list of files leaves out some folders and stops at a depth and a count, so for those ask the disk
+        not_listed = candidate.count("/") >= MAX_DEPTH or any(part in SKIP_DIRS for part in candidate.split("/"))
+        if (not_listed or len(facts.files) >= MAX_FILES) and (facts.root / candidate).exists():
+            return True
     return False
 
 
