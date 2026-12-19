@@ -45,3 +45,9 @@ class FalseAlarms(unittest.TestCase):
                       "Python 3.10 or above", "Python 3.10 and up", "at least Python 3.10"):
             self.assertEqual(self.codes({**files, "AGENTS.md": f"Use {words}.\n"}), [], words)
         self.assertEqual(self.codes({**files, "AGENTS.md": "Use Node 18.\n"}), ["node-mismatch"])
+
+    def test_exclude_takes_a_folder_however_it_is_written(self):
+        files = {"examples/AGENTS.md": "Run `make gone`.\n", "examples/Makefile": "build:\n"}
+        self.assertEqual(self.codes(files), ["make-missing"])
+        for folder in ("examples", "./examples", "./examples/", "examples/../examples"):
+            self.assertEqual(self.codes(files, [folder]), [], folder)

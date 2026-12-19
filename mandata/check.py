@@ -246,7 +246,7 @@ def check_rule_patterns(rel, text, facts, result):
 
 def check_project(root, exclude=()) -> Result:
     facts = load_facts(root)
-    skip = [e.strip("/").replace("\\", "/") for e in exclude if e.strip("/")]
+    skip = [posixpath.normpath(e.replace("\\", "/")).strip("/") for e in exclude if e.strip("/")]
     wanted = lambda f: not any(f == e or f.startswith(e + "/") for e in skip)
     files = [f for f in instruction_files(facts) if wanted(f)]
     hooked = [f for f in settings.settings_files(facts) if wanted(f)]
