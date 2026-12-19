@@ -38,3 +38,10 @@ class FalseAlarms(unittest.TestCase):
         files = {"package.json": {"scripts": {"build": "x"}}, "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
                  "AGENTS.md": "Run `pnpm run storybook`.\n"}
         self.assertEqual(self.codes(files), [])
+
+    def test_every_way_of_saying_a_minimum(self):
+        files = {".nvmrc": "22\n", ".python-version": "3.13\n"}
+        for words in ("Node 18 or above", "Node 18 and up", "Node 18 or greater", "at least Node 18", "a minimum of Node 18",
+                      "Python 3.10 or above", "Python 3.10 and up", "at least Python 3.10"):
+            self.assertEqual(self.codes({**files, "AGENTS.md": f"Use {words}.\n"}), [], words)
+        self.assertEqual(self.codes({**files, "AGENTS.md": "Use Node 18.\n"}), ["node-mismatch"])

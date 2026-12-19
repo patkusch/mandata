@@ -41,8 +41,10 @@ NOT_A_PATH = {"and/or", "either/or", "yes/no", "true/false", "input/output", "re
 CODE_SPAN = re.compile(r"`([^`\n]+)`")
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 IMPORT = re.compile(r"(?:^|(?<=\s))@([A-Za-z0-9_./~-]+\.(?:md|mdx|txt|json|ya?ml|mdc))(?=$|[\s.,;:)])")
-NODE = re.compile(r"\bnode(?:\.js)?\s*(?:v|version\s*)?(\d{1,2})(?:\.\d+)*(\s*\+|\s*or\s+(?:newer|later|higher))?", re.I)
-PYTHON = re.compile(r"\bpython\s*(?:v|version\s*)?(3)\.(\d{1,2})(?:\.\d+)*(\s*\+|\s*or\s+(?:newer|later|higher))?", re.I)
+OR_NEWER = r"(\s*\+|\s*(?:or|and)\s+(?:newer|later|higher|above|up|upwards?|greater|onwards?)\b)?"
+AT_LEAST = re.compile(r"(?:at least|minimum(?: of)?|>=)\s*$", re.I)
+NODE = re.compile(r"\bnode(?:\.js)?\s*(?:v|version\s*)?(\d{1,2})(?:\.\d+)*" + OR_NEWER, re.I)
+PYTHON = re.compile(r"\bpython\s*(?:v|version\s*)?(3)\.(\d{1,2})(?:\.\d+)*" + OR_NEWER, re.I)
 NODE_CMD = re.compile(r"\b(npm|pnpm|yarn|bun)\s+(run(?:-script)?\s+)?([A-Za-z0-9][A-Za-z0-9:_.\-]*)")
 MAKE_CMD = re.compile(r"(?:^|[\s;&|(])make\s+((?:(?:-[jl]\s+\d+|-\S+)\s+)*)([A-Za-z0-9_][A-Za-z0-9_.\-]*)(?![=\w])")
 MAKE_ELSEWHERE = re.compile(r"(?:^|\s)(?:-C|-f|--directory|--file|--makefile)")
@@ -160,8 +162,12 @@ def _commands(claims, n, command, facts):
         claims.append(Claim("test", n, t.group(1), {"command": t.group(1)}))
 
 
+def _is_floor(text, m, group):
+    return bool(m.group(group) or AT_LEAST.search(text[:m.start()]))
+
+
 def _versions(claims, n, text):
     for m in NODE.finditer(text):
-        claims.append(Claim("node", n, m.group(0).strip(), {"major": int(m.group(1)), "floor": bool(m.group(2))}))
+        claims.append(Claim("node", n, m.group(0).strip(), {"major": int(m.group(1)), "floor": _is_floor(text, m, 2)}))
     for m in PYTHON.finditer(text):
-        claims.append(Claim("python", n, m.group(0).strip(), {"version": (int(m.group(1)), int(m.group(2))), "floor": bool(m.group(3))}))
+        claims.append(Claim("python", n, m.group(0).strip(), {"version": (int(m.group(1)), int(m.group(2))), "floor": _is_floor(text, m, 3)}))

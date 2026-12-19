@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- "Node 18 or above", "Node 18 and up" and "at least Node 18" were read as exactly 18, and reported as wrong in a project on a newer version.
 - In a pnpm workspace, a script that lives in a sub-package was reported as missing. It is now left alone, as it already was for npm and yarn workspaces.
 - A target kept in a file the Makefile includes was reported as missing. Included files are now read too, and when one cannot be read, unknown targets are left alone.
 - A Makefile target written with two colons (`build::`) was reported as missing.
