@@ -18,3 +18,8 @@ class FalseAlarms(unittest.TestCase):
                         "make -f other.mk thing", "cd docs && make html"):
             self.assertEqual(self.codes({**files, "AGENTS.md": f"Run `{command}`.\n"}), [], command)
         self.assertEqual(self.codes({**files, "AGENTS.md": "Run `make -j 4 biuld`.\n"}), ["make-missing"])
+
+    def test_a_target_with_two_colons_counts(self):
+        files = {"Makefile": "X ::= 1\nbuild::\n\techo hi\n", "AGENTS.md": "Run `make build`.\n"}
+        self.assertEqual(self.codes(files), [])
+        self.assertEqual(self.codes({**files, "AGENTS.md": "Run `make X`.\n"}), ["make-missing"])

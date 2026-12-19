@@ -169,7 +169,7 @@ def _scope(root: Path, rel_dir: str, names) -> Scope:
         if name in names:
             targets = set()
             for line in (_read(here / name) or "").splitlines():
-                m = re.match(r"^([A-Za-z0-9_%.][A-Za-z0-9_.%\- ]*?)\s*:(?![=:])", line)
+                m = re.match(r"^([A-Za-z0-9_%.][A-Za-z0-9_.%\- ]*?)\s*::?(?![=:])", line)
                 if m and not m.group(1).startswith("."):
                     targets.update(t for t in m.group(1).split() if "%" not in t)
             scope.make_targets = targets
