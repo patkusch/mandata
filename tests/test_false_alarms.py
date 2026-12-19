@@ -33,3 +33,8 @@ class FalseAlarms(unittest.TestCase):
         for line in ("include $(TOP)/common.mk", "include mk/*.mk", "-include local.mk"):
             files = {"Makefile": line + "\nbuild:\n\techo hi\n", "AGENTS.md": "Run `make lint`.\n"}
             self.assertEqual(self.codes(files), [], line)
+
+    def test_a_pnpm_workspace_is_a_workspace(self):
+        files = {"package.json": {"scripts": {"build": "x"}}, "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+                 "AGENTS.md": "Run `pnpm run storybook`.\n"}
+        self.assertEqual(self.codes(files), [])

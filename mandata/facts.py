@@ -163,7 +163,7 @@ def _scope(root: Path, rel_dir: str, names) -> Scope:
     if pkg is not None:
         scripts = pkg.get("scripts")
         scope.scripts = scripts if isinstance(scripts, dict) else {}
-        scope.has_workspaces = bool(pkg.get("workspaces"))
+        scope.has_workspaces = bool(pkg.get("workspaces")) or "pnpm-workspace.yaml" in names
         pm = pkg.get("packageManager")
         if isinstance(pm, str):
             scope.package_manager = pm.split("@")[0]
