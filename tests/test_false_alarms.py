@@ -23,3 +23,13 @@ class FalseAlarms(unittest.TestCase):
         files = {"Makefile": "X ::= 1\nbuild::\n\techo hi\n", "AGENTS.md": "Run `make build`.\n"}
         self.assertEqual(self.codes(files), [])
         self.assertEqual(self.codes({**files, "AGENTS.md": "Run `make X`.\n"}), ["make-missing"])
+
+    def test_targets_in_an_included_file_count(self):
+        files = {"Makefile": "include common.mk\n", "common.mk": "lint:\n\techo hi\n"}
+        self.assertEqual(self.codes({**files, "AGENTS.md": "Run `make lint`.\n"}), [])
+        self.assertEqual(self.codes({**files, "AGENTS.md": "Run `make lnit`.\n"}), ["make-missing"])
+
+    def test_an_include_that_cannot_be_followed_means_it_cannot_tell(self):
+        for line in ("include $(TOP)/common.mk", "include mk/*.mk", "-include local.mk"):
+            files = {"Makefile": line + "\nbuild:\n\techo hi\n", "AGENTS.md": "Run `make lint`.\n"}
+            self.assertEqual(self.codes(files), [], line)

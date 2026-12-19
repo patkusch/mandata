@@ -121,6 +121,8 @@ def check_file(rel, text, facts, result, seen):
         elif c.kind == "make":
             if scope.make_targets is None:
                 skip("make commands (there is no Makefile at the project root)")
+            elif c.data["target"] not in scope.make_targets and scope.make_open:
+                skip("make commands (the Makefile includes a file that could not be read)")
             elif c.data["target"] not in scope.make_targets:
                 add(ERROR, "make-missing", f"the Makefile has no \"{c.data['target']}\" target. It has: {_list(scope.make_targets)}.")
         elif c.kind in ("path", "import"):
@@ -182,7 +184,7 @@ def check_settings(rel, facts, result):
                     add(line, "script-missing", label,
                         f"it runs the \"{use.name}\" script, which package.json does not have.")
             elif use.kind == "make":
-                if scope.make_targets is not None and use.name not in scope.make_targets:
+                if scope.make_targets is not None and not scope.make_open and use.name not in scope.make_targets:
                     add(line, "make-missing", label,
                         f"it runs make {use.name}, which the Makefile does not have.")
             else:

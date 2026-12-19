@@ -64,6 +64,8 @@ class Facts:
                     setattr(merged, attr, getattr(scope, attr))
                     if attr == "scripts":
                         merged.has_workspaces = scope.has_workspaces
+                    if attr == "make_targets":
+                        merged.make_open = scope.make_open
                     break
         for folder in folders:
             scope = self.scopes.get(folder)
@@ -120,10 +122,34 @@ class Scope:
     package_manager: object = None
     lockfile_managers: set = field(default_factory=set)
     make_targets: object = None
+    make_open: bool = False        # the Makefile includes a file that could not be read
     node_floor: object = None
     node_exact: object = None
     python_floor: object = None
     python_exact: object = None
+
+
+def _make_targets(here: Path, name: str):
+    """(targets, open): `open` is True when a file the Makefile includes could not be read, so the list may be short."""
+    targets, is_open, seen, todo = set(), False, set(), [name]
+    while todo:
+        file = todo.pop()
+        if file in seen:
+            continue
+        seen.add(file)
+        text = None if re.search(r"[$*?\[]", file) else _read(here / file)
+        if text is None:
+            is_open = True
+            continue
+        for line in text.splitlines():
+            included = re.match(r"^\s*[-s]?include\s+([^#]+)", line)
+            if included:
+                todo.extend(included.group(1).split())
+                continue
+            m = re.match(r"^([A-Za-z0-9_%.][A-Za-z0-9_.%\- ]*?)\s*::?(?![=:])", line)
+            if m and not m.group(1).startswith("."):
+                targets.update(t for t in m.group(1).split() if "%" not in t)
+    return targets, is_open
 
 
 def _scope(root: Path, rel_dir: str, names) -> Scope:
@@ -167,12 +193,7 @@ def _scope(root: Path, rel_dir: str, names) -> Scope:
 
     for name in ("Makefile", "makefile", "GNUmakefile"):
         if name in names:
-            targets = set()
-            for line in (_read(here / name) or "").splitlines():
-                m = re.match(r"^([A-Za-z0-9_%.][A-Za-z0-9_.%\- ]*?)\s*::?(?![=:])", line)
-                if m and not m.group(1).startswith("."):
-                    targets.update(t for t in m.group(1).split() if "%" not in t)
-            scope.make_targets = targets
+            scope.make_targets, scope.make_open = _make_targets(here, name)
             break
     return scope
 
