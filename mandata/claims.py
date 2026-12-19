@@ -44,7 +44,8 @@ IMPORT = re.compile(r"(?:^|(?<=\s))@([A-Za-z0-9_./~-]+\.(?:md|mdx|txt|json|ya?ml
 NODE = re.compile(r"\bnode(?:\.js)?\s*(?:v|version\s*)?(\d{1,2})(?:\.\d+)*(\s*\+|\s*or\s+(?:newer|later|higher))?", re.I)
 PYTHON = re.compile(r"\bpython\s*(?:v|version\s*)?(3)\.(\d{1,2})(?:\.\d+)*(\s*\+|\s*or\s+(?:newer|later|higher))?", re.I)
 NODE_CMD = re.compile(r"\b(npm|pnpm|yarn|bun)\s+(run(?:-script)?\s+)?([A-Za-z0-9][A-Za-z0-9:_.\-]*)")
-MAKE_CMD = re.compile(r"(?:^|[\s;&|(])make\s+((?:-\S+\s+)*)([A-Za-z0-9_][A-Za-z0-9_.\-]*)(?![=\w])")
+MAKE_CMD = re.compile(r"(?:^|[\s;&|(])make\s+((?:(?:-[jl]\s+\d+|-\S+)\s+)*)([A-Za-z0-9_][A-Za-z0-9_.\-]*)(?![=\w])")
+MAKE_ELSEWHERE = re.compile(r"(?:^|\s)(?:-C|-f|--directory|--file|--makefile)")
 TEST_CMD = re.compile(
     r"\b(pytest|unittest|jest|vitest|cargo test|go test|deno test|(?:npm|pnpm|yarn|bun)(?: run)? test|make test)\b")
 
@@ -150,6 +151,9 @@ def _commands(claims, n, command, facts):
         if run or is_test or bare_script:
             claims.append(Claim("script", n, text, {"manager": manager, "script": "test" if is_test else name}))
     for m in MAKE_CMD.finditer(command):
+        if MAKE_ELSEWHERE.search(m.group(1)) or re.search(r"\bcd\s", command[:m.start() + 1]):
+            claims.append(Claim("skipped", n, command.strip()[:60], {"why": "point at a different folder or workspace"}))
+            continue
         claims.append(Claim("make", n, f"make {m.group(2)}", {"target": m.group(2)}))
     t = TEST_CMD.search(command)
     if t:

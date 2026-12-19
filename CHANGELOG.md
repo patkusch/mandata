@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `make -j 4 build` and `make -C docs html` were reported as wrong, because the option's value was taken for a target. `make` in another folder is now left alone.
+
 ## [0.1.0](https://github.com/patkusch/mandata/releases/tag/v0.1.0) (2026-12-10)
 
 ### Changed
