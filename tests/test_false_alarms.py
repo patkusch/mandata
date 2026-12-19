@@ -65,3 +65,12 @@ class FalseAlarms(unittest.TestCase):
         self.assertEqual(self.codes({".vscode/mcp.json": text}), [])
         self.assertEqual(self.codes({".mcp.json": text}), ["settings-broken"])
         self.assertEqual(self.codes({".vscode/mcp.json": "{ nope"}), ["settings-broken"])
+
+    @unittest.skipIf(os.name == "nt", "links need extra rights on Windows")
+    def test_a_link_to_nothing_is_a_problem(self):
+        p = Project({"README.md": "hi"})
+        self.addCleanup(p.cleanup)
+        os.symlink("AGENTS.md", p.root / "CLAUDE.md")
+        (finding,) = check_project(p.root).findings
+        self.assertEqual((finding.file, finding.level, finding.code), ("CLAUDE.md", "error", "unreadable"))
+        self.assertIn("a link to AGENTS.md, which is not there", finding.message)

@@ -267,6 +267,9 @@ def check_project(root, exclude=()) -> Result:
         try:
             text = (facts.root / rel).read_text(encoding="utf-8", errors="replace")
         except OSError:
+            link = os.readlink(facts.root / rel) if os.path.islink(facts.root / rel) else None
+            why = f"it is a link to {link}, which is not there" if link else "it could not be opened"
+            result.findings.append(Finding(ERROR, rel, 1, "unreadable", rel, f"{why}, so the agent reads nothing from it."))
             continue
         key = (rel.rsplit("/", 1)[0] if "/" in rel else "", text)
         if key in texts:

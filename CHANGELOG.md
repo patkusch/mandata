@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- An instruction file that was a link to a file that is gone was counted as checked, and the answer was "everything is still true". It is now a problem.
 - A `.vscode/mcp.json` with comments in it was reported as broken. VS Code allows comments there.
 - A file more than eight folders down, or in a folder such as `.idea`, was reported as not in the project when it was there.
 - `--exclude ./examples` left nothing out, because of the `./` in front.
