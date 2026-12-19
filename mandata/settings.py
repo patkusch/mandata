@@ -17,14 +17,22 @@ def project_folder(rel) -> str:
     return rel.rsplit("/.claude/", 1)[0] if "/.claude/" in rel else ""
 
 
+def _without_comments(text):
+    """VS Code allows // and /* */ comments and a comma after the last item. Words in quotes are left as they are."""
+    quoted = r'("(?:\\.|[^"\\])*")'
+    text = re.sub(quoted + r"|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or "", text, flags=re.S)
+    return re.sub(quoted + r"|,(?=\s*[}\]])", lambda m: m.group(1) or "", text)
+
+
 def read(facts, rel):
     """The file's text and its contents. The contents are None when it is not valid JSON."""
     try:
         text = (facts.root / rel).read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
         return None, None
+    plain = _without_comments(text) if rel.endswith(".vscode/mcp.json") else text
     try:
-        return text, json.loads(text) if text.strip() else {}
+        return text, json.loads(plain) if plain.strip() else {}
     except ValueError:
         return text, None
 

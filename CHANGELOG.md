@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- A `.vscode/mcp.json` with comments in it was reported as broken. VS Code allows comments there.
 - A file more than eight folders down, or in a folder such as `.idea`, was reported as not in the project when it was there.
 - `--exclude ./examples` left nothing out, because of the `./` in front.
 - "Node 18 or above", "Node 18 and up" and "at least Node 18" were read as exactly 18, and reported as wrong in a project on a newer version.

@@ -59,3 +59,9 @@ class FalseAlarms(unittest.TestCase):
 
     def test_a_folder_that_is_never_listed_is_found(self):
         self.assertEqual(self.codes({".idea/x.xml": "", "AGENTS.md": "Settings are in `.idea/`.\n"}), [])
+
+    def test_vs_code_allows_comments_in_its_file(self):
+        text = '{\n  // ours\n  "servers": { /* one */ "a": {"command": "npx", "args": ["http://x//y"],}, },\n}\n'
+        self.assertEqual(self.codes({".vscode/mcp.json": text}), [])
+        self.assertEqual(self.codes({".mcp.json": text}), ["settings-broken"])
+        self.assertEqual(self.codes({".vscode/mcp.json": "{ nope"}), ["settings-broken"])
