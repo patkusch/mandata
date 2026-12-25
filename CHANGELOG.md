@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/patkusch/mandata/releases/tag/v0.1.1) (2026-12-25)
+
 ### Fixed
 - An instruction file that was a link to a file that is gone was counted as checked, and the answer was "everything is still true". It is now a problem.
 - A `.vscode/mcp.json` with comments in it was reported as broken. VS Code allows comments there.
